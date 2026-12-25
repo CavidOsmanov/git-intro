@@ -1,1 +1,5 @@
+<<<<<<< HEAD
 deyir balonka var balonkanin naxsidi balonkada var mama necedi yaxsidi
+=======
+o biri terefde balonka dansirdi burda danismaz necedi yaxsdi
+>>>>>>> messi
