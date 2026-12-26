@@ -1,41 +1,67 @@
 # Practical Git Guide
 
-Git records changes to files so you can review work, create separate lines of development, and share changes with others. Commands below assume a terminal opened in your project folder. Text in angle brackets, such as `<your-name>`, is a placeholder; replace it with your own value.
+Learn the essential Git commands through practical examples, cause-and-effect explanations, and quick fixes for common mistakes.
+
+## Table of Contents
+
+| Section | Topic |
+| --- | --- |
+| [0. Initial Setup](#0-initial-setup) | Installation and author identity |
+| [1. First Commits](#1-first-commits) | Repositories, staging, commits, and ignored files |
+| [2. Push and Pull with Remote Repository](#2-push-and-pull-with-remote-repository) | GitHub remotes and synchronization |
+| [3. Branch Creation](#3-branch-creation) | Feature branches and stashing work |
+| [4. Merge and Conflict Resolution](#4-merge-and-conflict-resolution) | Merging and resolving conflicts |
+| [5. Rollback to a Previous Version](#5-rollback-to-a-previous-version) | Restore, reset, and revert |
+| [6. Complete Workflow](#6-complete-workflow) | End-to-end feature delivery |
+| [7. Common Mistakes & Quick Fixes](#7-common-mistakes--quick-fixes) | Fast solutions to frequent problems |
+
+---
 
 ## 0. Initial Setup
 
-Install Git using the installer for your operating system:
+### Install Git
 
-- **Windows:** Download Git from [git-scm.com/downloads](https://git-scm.com/downloads) and run the installer. Git Bash is included.
-- **macOS:** Install Xcode Command Line Tools with `xcode-select --install`, or install Git from [git-scm.com/downloads](https://git-scm.com/downloads).
-- **Linux:** Use your distribution's package manager, for example `sudo apt install git` on Ubuntu/Debian or `sudo dnf install git` on Fedora.
-
-Check that it is installed:
+- **Windows:** Download Git from [git-scm.com/downloads](https://git-scm.com/downloads), run the installer, and use Git Bash.
+- **macOS:** Run `xcode-select --install`, or install Git from [git-scm.com/downloads](https://git-scm.com/downloads).
+- **Linux:** Run `sudo apt install git` on Ubuntu/Debian or `sudo dnf install git` on Fedora.
 
 ```console
 $ git --version
 git version 2.x.x
 ```
 
+### Configure Your Identity
+
 Set the name and email Git should record on your commits:
 
 ```console
 $ git config --global user.name "Your Name"
 $ git config --global user.email "you@example.com"
+
 $ git config --global --list
 user.name=Your Name
 user.email=you@example.com
 ```
 
-`--global` applies these settings to your account on this computer. To use a different identity in just the current repository, run the same commands there without `--global`.
+`--global` applies these settings to every repository under this account.
 
-💡 **Tip:** If you want GitHub to associate commits with your account, use an email address verified by your GitHub account (or the GitHub-provided noreply address).
+To use a different identity in only the current repository, run the same commands without `--global`.
 
-⚠️ **If you skip this:** Git may let you work until your first commit, then report `Author identity unknown` and ask you to set `user.name` and `user.email`. Configure them as above, then retry the commit. If a commit was already made with the wrong identity, changing the config only affects future commits.
+> [!TIP]
+> Use an email address verified by GitHub or GitHub's noreply address to associate commits with your account.
+
+> [!WARNING]
+> Without an identity, Git may report `Author identity unknown` on the first commit. Configure `user.name` and `user.email`, then retry the commit.
+
+Changing the config does not change the identity recorded on commits that already exist.
+
+---
 
 ## 1. First Commits
 
-Move into your project folder, then initialize Git if the folder is not already a repository:
+### Create a Repository
+
+Move into a project folder, then initialize Git:
 
 ```console
 $ cd my-project
@@ -43,9 +69,58 @@ $ git init
 Initialized empty Git repository in .../my-project/.git/
 ```
 
-`git init` creates the hidden `.git` folder where this repository's history and settings are stored. It does not automatically add or commit your files.
+Running `git init` creates the hidden `.git` directory that stores repository history and settings.
 
-Use a `.gitignore` file to tell Git which untracked files to leave alone. This is useful for sensitive or generated files such as `.env`, `node_modules/`, `__pycache__/`, and `.DS_Store`:
+It does **not** automatically add or commit files.
+
+### Check Git's View
+
+```console
+$ git status
+On branch main
+No commits yet
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+        README.md
+```
+
+### Understand the Three Areas
+
+1. **Working Directory:** Your current files and unsaved or unstaged edits.
+2. **Staging Area:** Changes selected for the next commit by `git add`.
+3. **Repository:** Commit snapshots permanently recorded in history.
+
+### Create Your First Commit
+
+```console
+$ git add README.md       # Select one file
+$ git status              # Review the staged change
+Changes to be committed:
+        new file:   README.md
+
+$ git commit -m "Add project readme"
+[main (root-commit) a1b2c3d] Add project readme
+ 1 file changed, 1 insertion(+)
+ create mode 100644 README.md
+```
+
+Use `git add .` to stage all changes under the current folder.
+
+> [!NOTE]
+> `git add` stages the file exactly as it exists at that moment. Edit a staged file again, then run `git add <file>` again to include the newer edits.
+
+> [!WARNING]
+> Without `git add`, Git cannot include untracked or unstaged changes. A commit reports `nothing to commit` if no changes are staged.
+
+### Ignore Sensitive or Generated Files
+
+Use `.gitignore` to prevent sensitive or generated files from appearing as untracked:
+
+- `.env`
+- `node_modules/`
+- `__pycache__/`
+- `.DS_Store`
 
 ```console
 $ cat > .gitignore <<'EOF'
@@ -54,10 +129,14 @@ node_modules/
 __pycache__/
 .DS_Store
 EOF
+
 $ git status
 ```
 
-⚠️ **If the file was already tracked:** Adding it to `.gitignore` does not stop Git tracking it. Remove it from the repository index while keeping your local copy, then commit that change:
+> [!WARNING]
+> `.gitignore` does not stop Git from tracking a file that was already tracked.
+
+Remove that file from the repository index but keep the local copy:
 
 ```console
 $ git rm --cached <file>
@@ -65,132 +144,163 @@ $ git add .gitignore
 $ git commit -m "Stop tracking ignored file"
 ```
 
-Check what Git sees:
-
-```console
-$ git status
-On branch main
-No commits yet
-Untracked files:
-  (use "git add <file>..." to include in what will be committed)
-        README.md
-```
-
-Git changes move through three places:
-
-1. **Working Directory:** your current files, including edits you have not selected for a commit.
-2. **Staging Area:** the changes you have selected with `git add`.
-3. **Repository:** committed snapshots recorded in history.
-
-Select a file (or use `git add .` to stage all changes under the current folder), check the staged changes, and commit:
-
-```console
-$ git add README.md
-$ git status
-Changes to be committed:
-        new file:   README.md
-$ git commit -m "Add project readme"
-[main (root-commit) a1b2c3d] Add project readme
- 1 file changed, 1 insertion(+)
- create mode 100644 README.md
-```
-
-`git add` stages the file's contents as they are at that moment. If you edit it again after adding it, stage it again to include the newer edits. `git commit` records the staged snapshot; the message should briefly describe the change.
-
-⚠️ **If you try to commit without `git add`:** Git will not include untracked or unstaged changes. If there is nothing staged, it reports `nothing to commit` (or `no changes added to commit`). Run `git add <file>` and retry. A commit can succeed while leaving other unstaged edits in your working directory.
+---
 
 ## 2. Push and Pull with Remote Repository
 
-A **remote** is another copy of the repository, usually hosted on GitHub. Create an empty GitHub repository, copy its URL, and connect it to your local repository:
+### Connect to GitHub
+
+A **remote** is another copy of the repository, usually hosted on GitHub.
+
+Create an empty GitHub repository, copy its URL, and connect it:
 
 ```console
 $ git remote add origin https://github.com/your-name/my-project.git
+
 $ git remote -v
 origin  https://github.com/your-name/my-project.git (fetch)
 origin  https://github.com/your-name/my-project.git (push)
 ```
 
-Push the local `main` branch and remember the upstream relationship:
+Push the local `main` branch and record the upstream relationship:
 
 ```console
 $ git push -u origin main
 ```
 
-The `-u` option links local `main` to `origin/main`. After that, `git push` and `git pull` can usually infer the remote and branch. If your branch is named `master` or something else, use that name instead of `main`.
+After `-u`, future `git push` and `git pull` commands can usually infer the remote and branch.
 
-- `git fetch` downloads remote commits and branch information, but does **not** change your current branch or files. Use `git log --oneline HEAD..origin/main` to inspect commits fetched from `main` but not in your current history.
-- `git pull` fetches and then integrates the remote branch into your current branch (by merge by default, or by rebase if configured). Your current files and history may change as a result.
+### Fetch vs. Pull
 
-⚠️ **If push is rejected because the remote has newer commits:** You may see `! [rejected] main -> main (fetch first)` or `non-fast-forward`. Someone else pushed commits that your local branch does not have. First integrate those commits, resolve any conflicts, then push:
+| Command | Effect |
+| --- | --- |
+| `git fetch` | Downloads remote commits and branch information without changing your current files or branch. |
+| `git pull` | Fetches remote commits and then integrates them into the current branch. |
+
+Inspect commits downloaded by fetch:
 
 ```console
-$ git pull --rebase origin main
-# If conflicts occur, fix the files, then:
+$ git log --oneline HEAD..origin/main
+```
+
+> [!NOTE]
+> `git pull` may merge or rebase, depending on your Git configuration.
+
+### Fix a Rejected Push
+
+If the remote contains commits you do not have, push returns a `fetch first` or `non-fast-forward` error.
+
+Integrate the remote branch before pushing again:
+
+```console
+$ git pull --rebase origin main  # Replay local commits over remote commits
+
+# If conflicts occur:
 $ git add <resolved-file>
 $ git rebase --continue
+
 $ git push origin main
 ```
 
-If you prefer a merge commit instead of rebasing, use `git pull --no-rebase origin main`, resolve conflicts, then complete the merge as described in section 4 and push. Avoid `git push --force` as a routine fix: it can overwrite commits on the shared remote.
+Prefer `git pull --no-rebase origin main` if you want a merge commit instead.
+
+> [!WARNING]
+> Avoid `git push --force` as a routine fix. It can overwrite commits on a shared remote.
+
+---
 
 ## 3. Branch Creation
 
-A branch is a movable name for a line of commits. Create a separate branch for a task rather than making feature changes directly on `main`:
+### Create and Switch Branches
+
+A branch is a movable name for a line of commits.
+
+Work on feature branches instead of making feature changes directly on `main`.
 
 ```console
 $ git branch
 * main
+
 $ git checkout -b add-search
 Switched to a new branch 'add-search'
 ```
 
-`git checkout -b <name>` creates the branch and switches to it. The newer equivalent is:
+`git checkout -b <name>` creates a branch and switches to it.
+
+The newer equivalent is:
 
 ```console
 $ git switch -c add-search
 Switched to a new branch 'add-search'
 ```
 
-To list branches, use `git branch`; the `*` marks the current one. To switch to an existing branch, use `git switch main` (or the older `git checkout main`).
+Use these commands to move around:
 
-Working on a feature branch keeps unfinished changes and commits separate from `main`, making it easier to review or discard the feature without disturbing the stable line of work.
+```console
+$ git branch             # List branches
+$ git switch main        # Switch to an existing branch
+$ git checkout main      # Older equivalent
+```
 
-When you switch branches, Git updates tracked files to match the target branch. Uncommitted edits usually come along if they do not conflict with the target branch. If switching would overwrite your edits, Git refuses and tells you to commit, stage, or otherwise preserve them first. Commit your work or use `git stash` to set it aside before switching.
+### What Happens When You Switch
 
-For example, stash your uncommitted work before switching branches, then bring it back later:
+Git updates tracked files to match the target branch.
+
+Uncommitted edits usually come along if they do not conflict with the target branch.
+
+If switching would overwrite edits, Git refuses and asks you to preserve or remove them first.
+
+### Temporarily Save Work with Stash
 
 ```console
 $ git stash
 Saved working directory and index state WIP on add-search: a1b2c3d ...
-$ git switch main
-$ git switch add-search
-$ git stash pop
+
+$ git switch main        # Switch branches while work is stashed
+$ git switch add-search  # Return to the feature branch
+$ git stash pop          # Reapply and remove the stash
 ```
 
-`git stash pop` reapplies the most recent stash and removes it from the stash list. If the changes conflict with the current branch, resolve the conflicts as in section 4.
+> [!TIP]
+> Use `git stash pop` as soon as you return to a branch. If its changes conflict with the current branch, resolve the conflicts as described in Section 4.
+
+---
 
 ## 4. Merge and Conflict Resolution
 
-To bring a completed branch into `main`, switch to `main` and merge the feature branch:
+### Merge a Finished Branch
+
+Switch to the branch that should receive the change:
 
 ```console
 $ git switch main
 $ git merge add-search
+
 Updating a1b2c3d..d4e5f6a
 Fast-forward
  search.txt | 2 ++
 ```
 
-Git can merge automatically when it can combine changes without ambiguity. A **merge conflict** occurs when Git cannot decide how to combine overlapping changes—for example, two branches edit the same lines differently. Git pauses the merge and marks the affected files as conflicted.
+A **fast-forward merge** happens when Git can move `main` directly to the feature branch's latest commit.
 
-1. Check which files need attention:
+### Understand Merge Conflicts
+
+A merge conflict occurs when Git cannot safely decide how to combine overlapping changes.
+
+Common example: Both branches edit the same lines differently.
+
+Git pauses the merge and marks affected files as conflicted.
+
+### Resolve a Conflict Step by Step
+
+1. Check affected files:
 
    ```console
    $ git status
    You have unmerged paths.
    ```
 
-2. Open each conflicted file. The markers show the competing versions:
+2. Open the conflicted file and find the markers:
 
    ```text
    <<<<<<< HEAD
@@ -200,25 +310,46 @@ Git can merge automatically when it can combine changes without ambiguity. A **m
    >>>>>>> add-search
    ```
 
-   `<<<<<<<` starts the current branch's text, `=======` separates the versions, and `>>>>>>>` ends the incoming branch's text. The label after `>>>>>>>` is usually the other branch name.
+   **`<<<<<<< HEAD`** starts the current branch's text.
 
-3. Edit the file to keep the desired text or combine both versions. Remove all conflict-marker lines, then save the file.
-4. Stage the resolved file and complete the merge:
+   **`=======`** separates the two versions.
 
-   ```console
-   $ git add search.txt
-   $ git status
-   All conflicts fixed but you are still merging.
-   $ git commit
-   ```
+   **`>>>>>>> add-search`** ends the incoming branch's text.
 
-   Git may open an editor with a default merge message. Save and close it to create the merge commit. If Git completed a fast-forward merge, there is no merge commit to create.
+3. Edit the file to keep the desired text or combine both versions.
+4. Remove every conflict-marker line.
+5. Save the file.
 
-💡 **Tip:** Run `git diff` before staging to review your resolution. If you want to abandon an in-progress merge before completing it, run `git merge --abort`; this returns to the pre-merge state when possible.
+### Finish the Merge
+
+```console
+$ git diff                 # Review the resolved text
+$ git add search.txt       # Mark the file as resolved
+$ git status
+All conflicts fixed but you are still merging.
+
+$ git commit               # Create the merge commit
+```
+
+Git may open an editor for the merge message.
+
+Save and close it to complete the merge commit.
+
+> [!NOTE]
+> Fast-forward merges do not create an additional merge commit.
+
+> [!WARNING]
+> To abandon an in-progress merge before resolving it, run `git merge --abort`.
+
+This returns to the pre-merge state when possible.
+
+---
 
 ## 5. Rollback to a Previous Version
 
-Inspect recent commits and copy the short ID of the version you need:
+### Inspect Commit History
+
+Copy the short ID of the commit you need:
 
 ```console
 $ git log --oneline
@@ -226,102 +357,151 @@ d4e5f6a Add search
 a1b2c3d Add project readme
 ```
 
-These commands have different effects. Choose based on whether you want to discard a file edit, undo a local commit, or safely undo a commit that may already be shared.
+Each rollback command affects code and history differently.
 
-| Command | What changes | What happens to history |
+| Command | Effect on Code | Effect on Commit History |
 | --- | --- | --- |
-| `git restore <file>` | Replaces unstaged edits in that file with the staged version (or last commit if it is not staged). The discarded edits are lost. | No commits are changed. |
-| `git restore --staged <file>` | Removes the file from the Staging Area; keeps its edits in the Working Directory. | No commits are changed. |
-| `git reset --soft HEAD~1` | Moves the current branch back one commit; the undone commit's changes remain staged. | Rewrites local history by removing the commit from the branch. |
-| `git reset --hard HEAD~1` | Moves the current branch back one commit and resets staged and working files to match it. Uncommitted changes are discarded. | Rewrites local history by removing the commit from the branch. |
-| `git revert <commit-id>` | Creates a new commit that applies the inverse of the selected commit. Resolve conflicts if prompted. | Keeps existing history and adds an undo commit. |
+| `git restore <file>` | Restores one unstaged file to the staged version or last commit. Discarded edits are lost. | No commit history changes. |
+| `git restore --staged <file>` | Moves the file out of the staging area while keeping working-directory edits. | No commit history changes. |
+| `git reset --soft HEAD~1` | Moves back one commit and keeps that commit's changes staged. | Removes the commit from the branch history. |
+| `git reset --hard HEAD~1` | Moves back one commit and discards staged and working-directory changes. | Removes the commit from the branch history. |
+| `git revert <commit-id>` | Creates a new commit that applies the inverse of the selected commit. | Preserves history and adds an undo commit. |
 
-⚠️ **Warning:** `git reset --hard` can permanently discard uncommitted work. `git reset` also changes commit history; do not use it to remove commits already shared with others unless the team has coordinated. For a pushed/shared commit, `git revert` is generally the safer choice because it preserves the shared history.
+> [!WARNING]
+> `git reset --hard` can permanently discard uncommitted work.
+
+Do not use reset to remove commits that have already been shared unless the team coordinates it.
+
+For a pushed commit, prefer `git revert` because it preserves the shared history.
+
+---
 
 ## 6. Complete Workflow
 
-This example starts with a GitHub project and makes a small feature on its own branch.
+This scenario starts with a GitHub project and delivers a small feature on a separate branch.
 
-1. **Get the project.** To work from an existing GitHub repository, clone it. To start a new project locally, initialize it instead:
+### 1. Get or Create the Project
 
-   ```console
-   $ git clone https://github.com/your-name/my-project.git
-   $ cd my-project
-   ```
+Clone an existing repository:
 
-   Or, for a new local folder:
+```console
+$ git clone https://github.com/your-name/my-project.git
+$ cd my-project
+```
 
-   ```console
-   $ mkdir my-project
-   $ cd my-project
-   $ git init
-   ```
+Or initialize a new local project:
 
-   For a new local repository, create an empty GitHub repository and connect it with `git remote add origin <repository-url>` as shown in section 2.
+```console
+$ mkdir my-project
+$ cd my-project
+$ git init
+```
 
-2. **Start a feature branch:**
+For a new local repository, create an empty GitHub repository and connect it:
 
-   ```console
-   $ git switch -c add-contact-page
-   ```
+```console
+$ git remote add origin <repository-url>
+```
 
-3. **Make and inspect the change.** Edit or create the relevant files, then check what changed:
+### 2. Create a Feature Branch
 
-   ```console
-   $ git status
-   $ git diff
-   ```
+```console
+$ git switch -c add-contact-page
+```
 
-4. **Stage and commit the feature:**
+### 3. Inspect the Change
 
-   ```console
-   $ git add contact.html
-   $ git status
-   $ git commit -m "Add contact page"
-   ```
+Edit or create the relevant files, then review your work:
 
-5. **Publish the branch to GitHub:**
+```console
+$ git status
+$ git diff
+```
 
-   ```console
-   $ git push -u origin add-contact-page
-   ```
+### 4. Stage and Commit
 
-   Open the repository on GitHub and create a pull request from `add-contact-page` into `main`. Review the changes and merge the pull request on GitHub. This is a common team workflow because it gives others a chance to review before merging.
+```console
+$ git add contact.html
+$ git status
+$ git commit -m "Add contact page"
+```
 
-6. **Update your local `main` after the pull request is merged:**
+### 5. Push and Open a Pull Request
 
-   ```console
-   $ git switch main
-   $ git pull origin main
-   ```
+```console
+$ git push -u origin add-contact-page
+```
 
-   Now local `main` contains the merged feature. If you are working alone and do not use pull requests, you can instead merge locally with `git switch main` and `git merge add-contact-page`, then publish `main` with `git push origin main`.
+Open the repository on GitHub.
 
-   Once the feature branch has been merged, delete the finished local branch:
+Create a pull request from `add-contact-page` into `main`.
 
-   ```console
-   $ git branch -d add-contact-page
-   Deleted branch add-contact-page (was d4e5f6a).
-   ```
+Review the change, approve it, and merge the pull request on GitHub.
 
-💡 **Tip:** Before starting your next feature, run `git switch main` followed by `git pull` so your new branch starts from the latest shared version.
+### 6. Update Main and Clean Up
+
+```console
+$ git switch main
+$ git pull origin main
+```
+
+Now local `main` contains the merged feature.
+
+Delete the finished local branch:
+
+```console
+$ git branch -d add-contact-page
+Deleted branch add-contact-page (was d4e5f6a).
+```
+
+If working alone without pull requests, merge locally instead:
+
+```console
+$ git switch main
+$ git merge add-contact-page
+$ git push origin main
+```
+
+> [!TIP]
+> Before starting the next feature, run `git switch main` and `git pull` so the new branch begins from the latest shared version.
+
+---
 
 ## 7. Common Mistakes & Quick Fixes
 
-**Started coding on `main` by mistake?** If your changes are still uncommitted, create and switch to a new branch; your working changes come with you:
+### Started Coding on `main` by Mistake
+
+**When:** You have uncommitted changes on `main`.
+
+**Fix:** Create and switch to a new branch. The working changes move with you:
 
 ```console
 $ git switch -c <new-branch>
 Switched to a new branch '<new-branch>'
 ```
 
-**Typo in the last commit message?** If the commit is only local, replace its message with `git commit --amend`:
+Now commit and push the work from the new branch.
+
+### Fixed a Typo in the Last Commit Message
+
+**When:** The commit exists only locally.
+
+**Fix:** Replace it with an amended commit:
 
 ```console
 $ git commit --amend -m "New message"
 [add-search e5f6a7b] New message
 ```
 
-⚠️ **Warning:** Amending replaces the commit and changes its ID. Do not amend a commit that has already been pushed and shared; coordinate with your team instead.
+> [!WARNING]
+> Amending replaces the commit and changes its ID. Do not amend a commit that has already been pushed and shared.
 
-**GitHub authentication failed during `git push` over HTTPS?** GitHub no longer accepts account passwords for Git operations over HTTPS. Authenticate with a Personal Access Token (PAT) when prompted for a password, or configure an SSH key and use the repository's SSH URL.
+### GitHub Authentication Failed on Push
+
+**When:** `git push` fails over HTTPS.
+
+**Cause:** GitHub no longer accepts account passwords for Git operations over HTTPS.
+
+**Fix:** Authenticate with a Personal Access Token (PAT) when prompted for a password.
+
+Alternatively, configure an SSH key and use the SSH repository URL.
